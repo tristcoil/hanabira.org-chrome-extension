@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hanabira – Save Video</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <div class="popup">
+    <!-- Header -->
+    <div class="header">
+      <img src="icons/icon48.png" alt="Hanabira" class="logo" />
+      <h1><a href="https://hanabira.org" target="_blank" rel="noopener" class="header-link">hanabira.org</a> library</h1>
+      <div class="env-toggle" id="envToggle">
+        <button id="envDevBtn" class="env-btn active" data-env="dev" title="Use localhost (development)">Dev</button>
+        <button id="envProdBtn" class="env-btn" data-env="prod" title="Use hanabira.org (production)">Prod</button>
+      </div>
+    </div>
+
+    <!-- Prod hint — visible only in production mode -->
+    <p id="prodHint" class="prod-hint" style="display:none;">Keep a <a href="https://hanabira.org" target="_blank" rel="noopener">hanabira.org</a> tab open for the extension to work.</p>
+
+    <!-- Auth Section (shown when not logged in) -->
+    <div id="authSection" class="section" style="display:none;">
+      <div class="auth-card">
+        <div class="auth-icon">
+          <svg width="32" height="32" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+          </svg>
+        </div>
+        <p class="auth-title">Connect your account</p>
+        <p class="hint">Log in to Hanabira to save YouTube and Netflix videos to your library.</p>
+        <button id="loginBtn" class="btn btn-primary full-width">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+          </svg>
+          Login with Hanabira
+        </button>
+        <p id="loginStatus" class="status-msg"></p>
+      </div>
+    </div>
+
+    <!-- Unsupported Site Section -->
+    <div id="unsupportedSection" class="section" style="display:none;">
+      <div class="auth-card" style="text-align:center;">
+        <div style="margin-bottom:12px;">
+          <svg width="40" height="40" fill="none" stroke="#6366f1" viewBox="0 0 24 24" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m15.75 10.5 4.72-4.72a.75.75 0 0 1 1.28.53v11.38a.75.75 0 0 1-1.28.53l-4.72-4.72M4.5 18.75h9a2.25 2.25 0 0 0 2.25-2.25v-9a2.25 2.25 0 0 0-2.25-2.25h-9A2.25 2.25 0 0 0 2.25 7.5v9a2.25 2.25 0 0 0 2.25 2.25Z"/>
+          </svg>
+        </div>
+        <p class="auth-title">Navigate to a video</p>
+        <p class="hint" style="margin-bottom:16px;">Hanabira works on <strong>YouTube</strong> and <strong>Netflix</strong> video pages with Japanese and Korean subtitles.</p>
+        <div style="display:flex;gap:8px;justify-content:center;">
+          <a href="https://www.youtube.com" target="_blank" rel="noopener" class="btn btn-primary" style="font-size:12px;padding:6px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M23.5 6.19a3 3 0 00-2.11-2.12C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.39.57A3 3 0 00.5 6.19 31.3 31.3 0 000 12a31.3 31.3 0 00.5 5.81 3 3 0 002.11 2.12c1.89.57 9.39.57 9.39.57s7.5 0 9.39-.57a3 3 0 002.11-2.12A31.3 31.3 0 0024 12a31.3 31.3 0 00-.5-5.81zM9.75 15.02V8.98L15.5 12l-5.75 3.02z"/></svg>
+            YouTube
+          </a>
+          <a href="https://www.netflix.com" target="_blank" rel="noopener" class="btn" style="font-size:12px;padding:6px 14px;text-decoration:none;display:inline-flex;align-items:center;gap:4px;background:#e50914;color:#fff;border:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M5.398 0v24l6.735-2.258L5.398 0zm13.204 0L12 22.098V24l6.602-2.212V0z"/></svg>
+            Netflix
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Section (shown when logged in) -->
+    <div id="mainSection" class="section" style="display:none;">
+      <!-- Video preview -->
+      <div id="videoPreview" class="video-preview">
+        <img id="videoThumb" class="thumb" src="" alt="" />
+        <div class="video-info">
+          <p id="videoTitle" class="video-title">—</p>
+          <p id="videoChannel" class="video-channel">—</p>
+        </div>
+      </div>
+
+      <!-- ═══ Overlay Section (primary feature — always expanded) ═══ -->
+      <div id="overlaySection" class="overlay-section overlay-section-hero">
+        <div class="overlay-hero-label">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+          </svg>
+          <span>Subtitle Overlay</span>
+        </div>
+
+        <div id="overlayControls" class="overlay-controls" style="display:block;">
+          <!-- Primary track selector -->
+          <div class="overlay-field">
+            <label for="overlayPrimary">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3" /></svg>
+              Bottom (primary)
+            </label>
+            <select id="overlayPrimary" class="overlay-select" disabled>
+              <option value="">Loading tracks…</option>
+            </select>
+          </div>
+
+          <!-- Secondary track selector -->
+          <div class="overlay-field">
+            <label for="overlaySecondary">
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18" /></svg>
+              Top (secondary)
+            </label>
+            <select id="overlaySecondary" class="overlay-select" disabled>
+              <option value="">Loading tracks…</option>
+            </select>
+          </div>
+
+          <!-- Enable / Disable button -->
+          <button id="overlayEnableBtn" class="btn btn-overlay full-width" disabled>
+            <svg id="overlayBtnIcon" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            <span id="overlayBtnText">Enable Overlay</span>
+            <span id="overlayBtnSpinner" class="spinner-sm" style="display:none;"></span>
+          </button>
+
+          <p id="overlayStatus" class="status-msg"></p>
+
+          <!-- Sentence Mining toggle -->
+          <div class="overlay-field mining-field">
+            <label>
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+              </svg>
+              Sentence Mining
+            </label>
+            <div class="mining-toggle-row">
+              <button id="miningToggleBtn" class="btn btn-mining-toggle" data-active="false">Off</button>
+              <span class="mining-hint">Click words to save vocab</span>
+            </div>
+          </div>
+
+          <!-- Furigana / Romaja toggle -->
+          <div class="overlay-field mining-field">
+            <label>
+              <svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129" />
+              </svg>
+              <span id="furiganaLabel">Furigana</span>
+            </label>
+            <div class="mining-toggle-row">
+              <button id="furiganaToggleBtn" class="btn btn-mining-toggle" data-active="true">On</button>
+              <span id="furiganaHint" class="mining-hint">Show readings above kanji</span>
+            </div>
+          </div>
+
+          <!-- Collapsible appearance settings -->
+          <button id="appearanceToggle" class="appearance-toggle-btn">
+            <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.573-1.066z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <span>Appearance</span>
+            <svg id="appearanceChevron" class="chevron" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+
+          <div id="appearancePanel" class="overlay-style-settings" style="display:none;">
+            <!-- Font size steppers -->
+            <div class="overlay-field">
+              <label>Primary size</label>
+              <div class="size-stepper">
+                <button id="primarySizeDec" class="size-step-btn" aria-label="Decrease primary size">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"/></svg>
+                </button>
+                <span id="primarySizeValue" class="size-step-value">24px</span>
+                <button id="primarySizeInc" class="size-step-btn" aria-label="Increase primary size">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="overlay-field">
+              <label>Secondary size</label>
+              <div class="size-stepper">
+                <button id="secondarySizeDec" class="size-step-btn" aria-label="Decrease secondary size">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 12H6"/></svg>
+                </button>
+                <span id="secondarySizeValue" class="size-step-value">18px</span>
+                <button id="secondarySizeInc" class="size-step-btn" aria-label="Increase secondary size">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v12m6-6H6"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Vertical position stepper (primary/bottom) -->
+            <div class="overlay-field">
+              <label>Primary position</label>
+              <div class="size-stepper">
+                <button id="vOffsetDec" class="size-step-btn" aria-label="Move subtitles down">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                </button>
+                <span id="vOffsetValue" class="size-step-value">0px</span>
+                <button id="vOffsetInc" class="size-step-btn" aria-label="Move subtitles up">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Secondary vertical position stepper -->
+            <div class="overlay-field">
+              <label>Secondary position</label>
+              <div class="size-stepper">
+                <button id="secVOffsetDec" class="size-step-btn" aria-label="Move secondary subtitles up">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/></svg>
+                </button>
+                <span id="secVOffsetValue" class="size-step-value">0px</span>
+                <button id="secVOffsetInc" class="size-step-btn" aria-label="Move secondary subtitles down">
+                  <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <!-- Primary color swatches -->
+            <div class="overlay-field">
+              <label>Primary color</label>
+              <div class="color-swatches" id="primaryColorGroup">
+                <button class="swatch active" data-color="#ffffff" style="background:#ffffff;"></button>
+                <button class="swatch" data-color="#facc15" style="background:#facc15;"></button>
+                <button class="swatch" data-color="#4ade80" style="background:#4ade80;"></button>
+                <button class="swatch" data-color="#60a5fa" style="background:#60a5fa;"></button>
+                <button class="swatch" data-color="#f472b6" style="background:#f472b6;"></button>
+                <button class="swatch" data-color="#fb923c" style="background:#fb923c;"></button>
+              </div>
+            </div>
+            <!-- Secondary color swatches -->
+            <div class="overlay-field">
+              <label>Secondary color</label>
+              <div class="color-swatches" id="secondaryColorGroup">
+                <button class="swatch active" data-color="#ffffff" style="background:#ffffff;"></button>
+                <button class="swatch" data-color="#facc15" style="background:#facc15;"></button>
+                <button class="swatch" data-color="#4ade80" style="background:#4ade80;"></button>
+                <button class="swatch" data-color="#60a5fa" style="background:#60a5fa;"></button>
+                <button class="swatch" data-color="#f472b6" style="background:#f472b6;"></button>
+                <button class="swatch" data-color="#fb923c" style="background:#fb923c;"></button>
+              </div>
+            </div>
+
+            <!-- Background opacity -->
+            <div class="overlay-field">
+              <label>
+                Background opacity
+                <span id="bgOpacityValue" class="range-value">78%</span>
+              </label>
+              <input type="range" id="bgOpacity" class="overlay-range" min="0" max="100" value="78" />
+            </div>
+
+            <!-- Text outline -->
+            <div class="overlay-field">
+              <label>Text outline</label>
+              <div class="option-group" id="outlineGroup">
+                <button class="option-btn" data-outline="none">Off</button>
+                <button class="option-btn active" data-outline="light">Light</button>
+                <button class="option-btn" data-outline="heavy">Heavy</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ═══ Save to Library (collapsible) ═══ -->
+      <div id="saveSection" class="save-section">
+        <button id="saveToggle" class="subtitles-toggle-btn">
+          <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+          </svg>
+          <span>Save to Library</span>
+          <svg id="saveChevron" class="chevron" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+          </svg>
+        </button>
+
+        <div id="saveControls" class="save-controls" style="display:none;">
+          <!-- Language selector -->
+          <div class="field">
+            <label>Language</label>
+            <div class="btn-group" id="langGroup">
+              <button class="btn btn-sm active" data-lang="ja">
+                <svg class="flag" width="16" height="16" viewBox="0 0 24 24" fill="none"><g clip-path="url(#jp)"><circle cx="12" cy="12" r="12" fill="#F0F0F0"/><circle cx="12" cy="12" r="5.217" fill="#D80027"/></g><defs><clipPath id="jp"><rect width="24" height="24" fill="#fff"/></clipPath></defs></svg>
+                JP
+              </button>
+              <button class="btn btn-sm" data-lang="ko">
+                <svg class="flag" width="16" height="16" viewBox="0 0 24 24" fill="none"><g clip-path="url(#kr)"><circle cx="12" cy="12" r="12" fill="#F0F0F0"/><path d="M16.174 12c0 1.043-1.869 3.652-4.174 3.652-2.305 0-4.174-2.609-4.174-3.652a4.174 4.174 0 118.348 0Z" fill="#D80027"/><path d="M16.174 12a4.174 4.174 0 01-8.348 0" fill="#0052B4"/></g><defs><clipPath id="kr"><rect width="24" height="24" fill="#fff"/></clipPath></defs></svg>
+                KO
+              </button>
+            </div>
+          </div>
+
+          <!-- Category tags -->
+          <div class="field">
+            <label>Category</label>
+            <div class="tag-row" id="categoryTags">
+              <button class="tag" data-cat="podcast">Podcast</button>
+              <button class="tag" data-cat="music">Music</button>
+              <button class="tag" data-cat="education">Education</button>
+              <button class="tag" data-cat="tech">Tech</button>
+              <button class="tag" data-cat="lifestyle">Lifestyle</button>
+              <button class="tag" data-cat="news">News</button>
+            </div>
+          </div>
+
+          <!-- Save button -->
+          <button id="saveBtn" class="btn btn-primary full-width">
+            <span id="saveBtnText">Save to My Library</span>
+            <span id="saveBtnSpinner" class="spinner" style="display:none;"></span>
+          </button>
+
+          <!-- Status message -->
+          <p id="statusMsg" class="status-msg"></p>
+        </div>
+      </div>
+
+      <!-- ═══ Subtitles Viewer (collapsible) ═══ -->
+      <div id="subtitlesSection" class="subtitles-section">
+        <div class="subtitles-header">
+          <button id="subtitlesToggle" class="subtitles-toggle-btn">
+            <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="flex-shrink:0;">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z" />
+            </svg>
+            <span>Subtitles</span>
+            <span id="subtitleCount" class="subtitle-count" style="display:none;">0</span>
+            <svg id="subtitlesChevron" class="chevron" width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Subtitle tracks list (collapsible) -->
+        <div id="subtitlesList" class="subtitles-list" style="display:none;">
+          <div id="subtitlesLoading" class="subtitles-loading">
+            <span class="spinner-sm"></span>
+            <span>Detecting subtitles…</span>
+          </div>
+          <div id="subtitlesEmpty" class="subtitles-empty" style="display:none;">
+            No subtitles available for this video.
+          </div>
+          <div id="subtitleTracks" class="subtitle-tracks"></div>
+        </div>
+
+        <!-- Subtitle viewer (shown when a track is selected) -->
+        <div id="subtitleViewer" class="subtitle-viewer" style="display:none;">
+          <div class="subtitle-viewer-header">
+            <button id="subtitleBack" class="btn btn-sm btn-back">
+              <svg width="14" height="14" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+              </svg>
+              Back
+            </button>
+            <span id="subtitleViewerTitle" class="subtitle-viewer-title">—</span>
+          </div>
+          <div id="subtitleViewerLoading" class="subtitles-loading" style="display:none;">
+            <span class="spinner-sm"></span>
+            <span>Loading subtitles…</span>
+          </div>
+          <div id="subtitleContent" class="subtitle-content"></div>
+        </div>
+      </div>
+
+      <!-- Footer (user info & disconnect) -->
+      <div class="footer">
+        <div class="user-badge">
+          <span id="userAvatar" class="user-avatar">U</span>
+          <span id="userName" class="user-name">Connected</span>
+        </div>
+        <button id="logoutBtn" class="btn btn-link">Disconnect</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

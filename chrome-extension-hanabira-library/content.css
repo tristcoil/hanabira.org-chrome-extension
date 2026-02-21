@@ -1,0 +1,630 @@
+/* ── Hanabira In-Page Toast ─────────────────────────────── */
+#hanabira-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 999999;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity .3s ease, transform .3s ease;
+  pointer-events: none;
+}
+#hanabira-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.hanabira-toast-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e293b;
+  color: #f1f5f9;
+  padding: 12px 18px;
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-size: 13px;
+  line-height: 1.4;
+  max-width: 320px;
+}
+.hanabira-toast-inner strong {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+}
+.hanabira-toast-inner span {
+  display: block;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 1px;
+}
+.hanabira-toast-inner svg {
+  flex-shrink: 0;
+}
+
+/* ── Subtitle Overlay (injected on YouTube player) ─────── */
+.hanabira-overlay-container {
+  position: absolute !important;
+  left: 50% !important;
+  width: 92% !important;
+  max-width: 900px !important;
+  text-align: center !important;
+  z-index: 2147483646 !important;
+  pointer-events: none !important;
+  transform: translateX(-50%) !important;
+  transition: opacity .15s ease !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+/* Text wrapper inside container – isolates innerHTML updates */
+.hanabira-overlay-text-wrap {
+  display: contents !important;
+}
+
+.hanabira-overlay-bottom {
+  bottom: calc(70px + var(--hanabira-vertical-offset)) !important;
+}
+
+.hanabira-overlay-top {
+  top: calc(16px + var(--hanabira-secondary-vertical-offset, 0px)) !important;
+}
+
+/* CSS custom properties – overridden by content.js via inline style on container */
+#movie_player {
+  --hanabira-primary-size: 24px;
+  --hanabira-secondary-size: 18px;
+  --hanabira-primary-color: #ffffff;
+  --hanabira-secondary-color: #ffffff;
+  --hanabira-bg-opacity: 0.78;
+  --hanabira-outline: 1px 1px 3px rgba(0,0,0,0.9), -1px -1px 3px rgba(0,0,0,0.9);
+  --hanabira-vertical-offset: 0px;
+  --hanabira-secondary-vertical-offset: 0px;
+}
+
+.hanabira-overlay-text {
+  display: inline-block !important;
+  color: var(--hanabira-primary-color) !important;
+  font-size: var(--hanabira-primary-size) !important;
+  font-family: 'Noto Sans JP', 'Noto Sans KR', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  font-weight: 500 !important;
+  line-height: 1.5 !important;
+  text-align: center !important;
+  padding: 6px 16px !important;
+  background: rgba(0, 0, 0, var(--hanabira-bg-opacity)) !important;
+  border-radius: 6px !important;
+  text-shadow: var(--hanabira-outline) !important;
+  white-space: pre-wrap !important;
+  max-width: 95% !important;
+  word-break: keep-all !important;
+  overflow-wrap: break-word !important;
+}
+
+.hanabira-overlay-text.secondary {
+  color: var(--hanabira-secondary-color) !important;
+  font-size: var(--hanabira-secondary-size) !important;
+  font-weight: 400 !important;
+  padding: 4px 14px !important;
+}
+
+/* Adjust when YouTube controls are visible (hover state) */
+.ytp-autohide .hanabira-overlay-bottom {
+  bottom: calc(20px + var(--hanabira-vertical-offset)) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Netflix-specific overlay styles
+   ═══════════════════════════════════════════════════════════ */
+
+/* Netflix player container – same CSS custom properties as YouTube */
+.watch-video--player-view,
+.NFPlayer,
+.watch-video {
+  --hanabira-primary-size: 24px;
+  --hanabira-secondary-size: 18px;
+  --hanabira-primary-color: #ffffff;
+  --hanabira-secondary-color: #ffffff;
+  --hanabira-bg-opacity: 0.78;
+  --hanabira-outline: 1px 1px 3px rgba(0,0,0,0.9), -1px -1px 3px rgba(0,0,0,0.9);
+  --hanabira-vertical-offset: 0px;
+  --hanabira-secondary-vertical-offset: 0px;
+}
+
+/* Ensure Netflix player has relative positioning for overlay anchoring */
+.watch-video--player-view,
+.NFPlayer {
+  position: relative !important;
+  overflow: visible !important;
+}
+
+/* Force ALL Netflix ancestors to not clip our overlay */
+.watch-video,
+.watch-video--player-view,
+.NFPlayer,
+.nf-player-container,
+[data-uia="player"] {
+  overflow: visible !important;
+}
+
+/* Netflix top overlay – appended to body with fixed positioning.
+   Scoped so it does NOT apply on YouTube, where the container
+   lives inside #movie_player and must stay position:absolute. */
+body:has(.NFPlayer) > #hanabira-overlay-top,
+body:has(.watch-video) > #hanabira-overlay-top {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+}
+
+/* Hide Netflix's built-in subtitles when our overlay is active */
+.player-timedtext-text-container {
+  /* Controlled via JS — display:none toggled by content.js */
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Token styles for clickable words in overlay
+   ═══════════════════════════════════════════════════════════ */
+
+.hanabira-token {
+  pointer-events: auto !important;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.hanabira-token:hover {
+  background-color: rgba(255, 255, 255, 0.12);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(255, 255, 255, 0.5);
+}
+
+.hanabira-token.active {
+  background-color: rgba(94, 129, 172, 0.4);
+  text-decoration: none;
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Mining Panel — floating card on #movie_player
+   ═══════════════════════════════════════════════════════════ */
+
+.hanabira-mining-panel {
+  position: absolute !important;
+  bottom: 80px !important;
+  left: 50% !important;
+  z-index: 2147483647 !important;
+
+  max-width: 520px !important;
+  width: 90% !important;
+
+  background: rgba(30, 32, 40, 0.95) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  backdrop-filter: blur(12px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4) !important;
+
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif !important;
+  color: #eceff4 !important;
+
+  opacity: 0;
+  transform: translateX(-50%) translateY(10px);
+  pointer-events: none !important;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.hanabira-mining-panel.visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto !important;
+}
+
+.mining-panel-content {
+  padding: 14px 16px !important;
+}
+
+/* Header: word + reading + JLPT badge */
+.mining-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  margin-bottom: 10px !important;
+}
+
+.mining-word-group {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 8px !important;
+  flex-wrap: wrap !important;
+}
+
+.mining-word {
+  font-size: 22px !important;
+  font-weight: 700 !important;
+  color: #eceff4 !important;
+}
+
+.mining-reading {
+  font-size: 14px !important;
+  color: #88c0d0 !important;
+}
+
+.mining-dict-form {
+  font-size: 13px !important;
+  color: #81a1c1 !important;
+  font-style: italic !important;
+}
+
+/* JLPT badges — color-coded pastels */
+.mining-jlpt {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  padding: 2px 6px !important;
+  border-radius: 4px !important;
+  text-transform: uppercase !important;
+}
+.mining-jlpt-jlpt_n5 { background: rgba(163, 190, 140, 0.3) !important; color: #a3be8c !important; }
+.mining-jlpt-jlpt_n4 { background: rgba(136, 192, 208, 0.3) !important; color: #88c0d0 !important; }
+.mining-jlpt-jlpt_n3 { background: rgba(180, 142, 173, 0.3) !important; color: #b48ead !important; }
+.mining-jlpt-jlpt_n2 { background: rgba(208, 135, 112, 0.3) !important; color: #d08770 !important; }
+.mining-jlpt-jlpt_n1 { background: rgba(191, 97, 106, 0.3) !important; color: #bf616a !important; }
+
+/* Korean POS badge */
+.mining-pos-badge {
+  font-size: 10px !important;
+  font-weight: 500 !important;
+  padding: 1px 5px !important;
+  border-radius: 3px !important;
+  background: rgba(94, 129, 172, 0.25) !important;
+  color: #81a1c1 !important;
+  margin-left: 4px !important;
+}
+
+.mining-close {
+  background: none !important;
+  border: none !important;
+  color: #81a1c1 !important;
+  cursor: pointer !important;
+  padding: 4px !important;
+  border-radius: 4px !important;
+  transition: background 0.15s !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.mining-close:hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+  color: #eceff4 !important;
+}
+
+/* Body: meaning + sentences */
+.mining-body {
+  margin-bottom: 12px !important;
+}
+
+.mining-meaning {
+  font-size: 14px !important;
+  color: #d8dee9 !important;
+  margin-bottom: 10px !important;
+  line-height: 1.4 !important;
+}
+
+.mining-sentence-group {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-radius: 8px !important;
+  padding: 10px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.mining-sentence {
+  display: flex !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+}
+
+.mining-sentence-icon {
+  flex-shrink: 0 !important;
+  margin-top: 1px !important;
+  display: flex !important;
+  align-items: center !important;
+  color: #81a1c1 !important;
+}
+
+.mining-sentence-ja {
+  color: #eceff4 !important;
+}
+
+.mining-sentence-en {
+  color: #81a1c1 !important;
+  font-style: italic !important;
+}
+
+/* Footer: status + difficulty + save */
+.mining-footer {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+
+.mining-status-group {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.mining-status-label {
+  font-size: 11px !important;
+  color: #81a1c1 !important;
+  margin-right: 2px !important;
+  white-space: nowrap !important;
+}
+
+.mining-status-btn {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 5px !important;
+  color: #d8dee9 !important;
+  font-size: 11px !important;
+  padding: 4px 8px !important;
+  cursor: pointer !important;
+  transition: background 0.15s, border-color 0.15s, color 0.15s !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 3px !important;
+}
+
+.mining-status-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}
+
+.mining-status-btn.active[data-status="unknown"] {
+  background: rgba(191, 97, 106, 0.25) !important;
+  border-color: #bf616a !important;
+  color: #bf616a !important;
+}
+
+.mining-status-btn.active[data-status="seen"] {
+  background: rgba(235, 203, 139, 0.25) !important;
+  border-color: #ebcb8b !important;
+  color: #ebcb8b !important;
+}
+
+.mining-status-btn.active[data-status="known"] {
+  background: rgba(163, 190, 140, 0.25) !important;
+  border-color: #a3be8c !important;
+  color: #a3be8c !important;
+}
+
+.mining-footer-actions {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+}
+
+.mining-difficulty {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  border-radius: 6px !important;
+  color: #d8dee9 !important;
+  font-size: 12px !important;
+  padding: 6px 10px !important;
+  cursor: pointer !important;
+  outline: none !important;
+}
+.mining-difficulty:focus {
+  border-color: #88c0d0 !important;
+}
+.mining-difficulty option {
+  background: #2e3440 !important;
+  color: #eceff4 !important;
+}
+
+.mining-save-btn {
+  background: #5e81ac !important;
+  color: #eceff4 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 7px 16px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+  transition: background 0.15s, transform 0.1s !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+.mining-save-btn:hover:not(:disabled) {
+  background: #81a1c1 !important;
+}
+.mining-save-btn:active:not(:disabled) {
+  transform: scale(0.97) !important;
+}
+.mining-save-btn.saved {
+  background: rgba(163, 190, 140, 0.3) !important;
+  color: #a3be8c !important;
+  cursor: default !important;
+}
+.mining-save-btn:disabled {
+  opacity: 0.7 !important;
+}
+
+/* Loading state */
+.mining-loading {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  color: #81a1c1 !important;
+  font-size: 13px !important;
+  padding: 8px 0 !important;
+}
+
+.mining-spinner {
+  width: 14px !important;
+  height: 14px !important;
+  border: 2px solid rgba(136, 192, 208, 0.3) !important;
+  border-top-color: #88c0d0 !important;
+  border-radius: 50% !important;
+  animation: hanabira-spin 0.6s linear infinite !important;
+  display: inline-block !important;
+}
+
+@keyframes hanabira-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── Translation Section ─────────────────────────────────── */
+.mining-translate-section {
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid #4c566a !important;
+}
+
+.mining-translate-row {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.mining-translate-label {
+  font-size: 11px !important;
+  color: #81a1c1 !important;
+  font-weight: 500 !important;
+  white-space: nowrap !important;
+}
+
+.mining-translate-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px 10px !important;
+  border: 1px solid #4c566a !important;
+  border-radius: 6px !important;
+  background: #3b4252 !important;
+  color: #d8dee9 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  cursor: pointer !important;
+  transition: all 0.15s ease !important;
+  line-height: 1 !important;
+}
+
+.mining-translate-btn:hover {
+  background: #434c5e !important;
+  border-color: #81a1c1 !important;
+  color: #eceff4 !important;
+}
+
+.mining-translate-btn:disabled {
+  opacity: 0.6 !important;
+  cursor: wait !important;
+}
+
+.mining-btn-deepl:hover {
+  border-color: #88c0d0 !important;
+  color: #88c0d0 !important;
+}
+
+.mining-btn-gpt:hover {
+  border-color: #a3be8c !important;
+  color: #a3be8c !important;
+}
+
+.mining-translate-btn.loading {
+  opacity: 0.7 !important;
+}
+
+.mining-translate-result {
+  margin-top: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+
+.mining-translate-result.loading {
+  background: #3b4252 !important;
+  color: #81a1c1 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+.mining-translate-result.success {
+  background: rgba(163, 190, 140, 0.12) !important;
+  border: 1px solid rgba(163, 190, 140, 0.3) !important;
+  color: #d8dee9 !important;
+}
+
+.mining-translate-result.error {
+  background: rgba(191, 97, 106, 0.12) !important;
+  border: 1px solid rgba(191, 97, 106, 0.3) !important;
+  color: #bf616a !important;
+}
+
+.mining-translate-provider {
+  font-weight: 600 !important;
+  color: #88c0d0 !important;
+  margin-right: 4px !important;
+}
+
+.mining-translate-text {
+  color: #eceff4 !important;
+}
+
+.mining-translate-spinner {
+  width: 12px !important;
+  height: 12px !important;
+  border: 2px solid rgba(136, 192, 208, 0.3) !important;
+  border-top-color: #88c0d0 !important;
+  border-radius: 50% !important;
+  animation: hanabira-spin 0.6s linear infinite !important;
+  display: inline-block !important;
+  flex-shrink: 0 !important;
+}
+
+/* ── Furigana (ruby) styles for subtitle overlay ── */
+
+#hanabira-overlay-bottom ruby {
+  ruby-align: center !important;
+  ruby-position: over !important;
+  -webkit-ruby-position: before !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+#hanabira-overlay-bottom rt {
+  font-size: 0.5em !important;
+  color: rgba(236, 239, 244, 0.82) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  line-height: 1 !important;
+  text-align: center !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  text-shadow: 1px 1px 2px rgba(0,0,0,0.9), -1px -1px 2px rgba(0,0,0,0.9) !important;
+}
+
+#hanabira-overlay-bottom rp {
+  display: none !important;
+}
+
+/* Add padding-top when furigana is active so ruby annotations don't clip */
+.hanabira-furigana-text {
+  line-height: 1.7 !important;
+  padding-top: 8px !important;
+  word-spacing: normal !important;
+  letter-spacing: normal !important;
+}

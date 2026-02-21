@@ -1,0 +1,94 @@
+{
+  "manifest_version": 3,
+  "name": "Hanabira – Save to My Library",
+  "version": "1.0.0",
+  "description": "Save YouTube and Netflix videos to your Hanabira library. Dual subtitle overlay, sentence mining, and furigana support.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://www.netflix.com/*",
+    "https://localhost/*",
+    "https://hanabira.org/*",
+    "http://localhost:5200/*",
+    "http://localhost:8000/*",
+    "http://localhost:5100/*",
+    "http://localhost:5900/*",
+    "http://localhost:5600/*",
+    "http://localhost:5400/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.youtube.com/watch*"],
+      "js": [
+        "content-utils.js",
+        "content-parsers.js",
+        "content-tokenizer.js",
+        "content-youtube.js",
+        "content-netflix.js",
+        "content-overlay.js",
+        "content-mining.js",
+        "content-main.js"
+      ],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.youtube.com/watch*"],
+      "js": ["page-context.js"],
+      "run_at": "document_idle",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.netflix.com/watch/*"],
+      "js": [
+        "content-utils.js",
+        "content-parsers.js",
+        "content-tokenizer.js",
+        "content-youtube.js",
+        "content-netflix.js",
+        "content-overlay.js",
+        "content-mining.js",
+        "content-main.js"
+      ],
+      "css": ["content.css"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.netflix.com/watch/*"],
+      "js": ["netflix-page-context.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://localhost/*"],
+      "js": ["auth-content.js"],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://hanabira.org/*"],
+      "js": ["auth-content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}
